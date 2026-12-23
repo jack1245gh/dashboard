@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tutoring Dashboard</title>
+<meta name="claude:search" content="A tutoring dashboard for tracking students, weekly classes and monthly fees. Add students, mark fees paid or due, and see totals and classes by subject.">
+<style>
+:root{box-sizing:border-box;--bg:#f4f6f5;--card:#fff;--ink:#17231f;--line:#d8dfdc;--acc:#0f766e;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111715;--card:#1b2321;--ink:#e8efec;--line:#313d39;--acc:#2dd4bf;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111715;--card:#1b2321;--ink:#e8efec;--line:#313d39;--acc:#2dd4bf;color-scheme:dark}
+*{box-sizing:inherit}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+main{max-width:800px;margin:auto}.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px;overflow-x:auto}
+b.n{display:block;font-size:26px;color:var(--acc)}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:7px;border-bottom:1px solid var(--line)}
+input,button{font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+form{display:flex;flex-wrap:wrap;gap:8px}input{flex:1;min-width:120px}.bar{height:10px;background:var(--acc);border-radius:5px}
+</style></head><body><main>
+<h1>Tutoring Dashboard</h1><p id="note"></p>
+<div class="k" id="kpi"></div>
+<div class="c"><h3>Weekly classes by subject</h3><div id="chart"></div></div>
+<div class="c"><h3>Students</h3><table><thead><tr><th>Name</th><th>Subject</th><th>Classes/week</th><th>Fee/month</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="c"><h3>Add student</h3><form id="f">
+<input name="name" placeholder="Name" aria-label="Name" required><input name="subject" placeholder="Subject" aria-label="Subject" required>
+<input name="classes" type="number" min="0" placeholder="Classes/week" aria-label="Classes per week" required><input name="fee" type="number" min="0" placeholder="Fee per month (₹)" aria-label="Fee per month" required><button>Add</button></form></div>
+</main><script>
+const sample=[{name:"Sample: Student A",subject:"Maths",classes:3,fee:2000,paid:true},{name:"Sample: Student B",subject:"English",classes:2,fee:1500,paid:false},{name:"Sample: Student C",subject:"Maths",classes:2,fee:1800,paid:false}];
+let d=sample,isSample=true;
+try{const s=JSON.parse(localStorage.getItem("tutor"));if(Array.isArray(s)){d=s;isSample=false}}catch(e){}
+const $=id=>document.getElementById(id),esc=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";"),rs=n=>"₹"+n.toLocaleString("en-IN");
+const month=()=>new Date().getFullYear()+"-"+(new Date().getMonth()+1);
+d.forEach(s=>{if(s.paid===true)s.paid=month()});
+setInterval(()=>draw(),60000);
+function save(){isSample=false;try{localStorage.setItem("tutor",JSON.stringify(d))}catch(e){}draw()}
+function draw(){
+$("note").textContent=isSample?"Showing sample data. Adding your first student removes it.":"Saved in this browser only.";
+const sum=a=>a.reduce((t,s)=>t+s.fee,0);
+$("kpi").innerHTML=[["Students",d.length],["Classes per week",d.reduce((t,s)=>t+s.classes,0)],["Fees collected",rs(sum(d.filter(s=>s.paid===month())))],["Fees due",rs(sum(d.filter(s=>s.paid!==month())))]].map(k=>`<div class="c">${k[0]}<b class="n">${k[1]}</b></div>`).join("");
+const m={};d.forEach(s=>m[s.subject]=(m[s.subject]||0)+s.classes);const max=Math.max(1,...Object.values(m));
+$("chart").innerHTML=Object.entries(m).map(([k,v])=>`<p>${esc(k)}: ${v}</p><div class="bar" style="width:${v/max*100}%"></div>`).join("");
+$("rows").innerHTML=d.map((s,i)=>`<tr><td>${esc(s.name)}</td><td>${esc(s.subject)}</td><td>${s.classes}</td><td>${rs(s.fee)}</td><td><button data-p="${i}">${s.paid===month()?"Paid ✓":"Due"}</button></td><td><button data-x="${i}" aria-label="Remove">✕</button></td></tr>`).join("")}
+$("rows").onclick=e=>{const b=e.target.dataset;if(b.p){d[b.p].paid=d[b.p].paid===month()?"":month();save()}else if(b.x){d.splice(b.x,1);save()}};
+$("f").onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(isSample)d=[];d.push({name:v.name,subject:v.subject,classes:+v.classes,fee:+v.fee,paid:false});e.target.reset();save()};
+draw();
+</script></body></html>
